@@ -2,6 +2,7 @@ package com.expensetracker;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.SessionAttribute;
 
 import java.util.Arrays;
 import java.util.List;
@@ -13,6 +14,20 @@ public class UserLevelController {
     public List<UserLevelResponse> levels(){
         return Arrays.stream(UserLevel.values())
                 .map(UserLevelResponse::from)
+                .toList();
+    }
+
+    @GetMapping("/api/levels/history")
+    public List<MonthlyLevelEntryResponse> history(
+            @SessionAttribute(name = "userLevelProgress", required = false)
+            UserLevelProgress progress) {
+
+        if (progress == null) {
+            return List.of();
+        }
+
+        return progress.history().stream()
+                .map(MonthlyLevelEntryResponse::from)
                 .toList();
     }
 }
