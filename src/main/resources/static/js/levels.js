@@ -112,5 +112,32 @@ const lastCompletedMonth = `${year}-${month}`;
 monthInput.value = lastCompletedMonth;
 monthInput.max = lastCompletedMonth;
 
+async function loadAllLevels() {
+    const list = document.getElementById("all-levels");
+    const errorMessage = document.getElementById("all-levels-error");
+
+    try {
+        const response = await fetch("/api/levels");
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        const levels = await response.json();
+        list.replaceChildren();
+        errorMessage.textContent = "";
+
+        for (const level of levels) {
+            const item = document.createElement("li");
+            item.textContent = level.displayName;
+            list.appendChild(item);
+        }
+    } catch (error) {
+        errorMessage.textContent = "Не удалось загрузить список уровней.";
+        console.error(error);
+    }
+}
+
 loadCurrentLevel();
 loadHistory();
+loadAllLevels();

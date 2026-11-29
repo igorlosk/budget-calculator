@@ -3,10 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <title>Мой уровень</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="/css/levels.css">
 </head>
 <body>
 <h1>Мой уровень</h1>
 <p id="current-level">Здесь появиться текущий уровень</p>
+<details>
+    <summary>Все уровни</summary>
+    <ol id="all-levels"></ol>
+    <p id="all-levels-error" role="status"></p>
+</details>
 
 <form id="close-month-form">
     <label for="month-to-close">Месяц для закрытия</label>

@@ -1,0 +1,39 @@
+body {
+    max-width: 640px;
+    margin: 32px auto;
+    padding: 0 16px;
+    font-family: Arial, sans-serif;
+    line-height: 1.5;
+    color: #243047;
+}
+
+#current-level {
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+#close-month-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+input,
+button {
+    font: inherit;
+    padding: 8px 12px;
+}
+
+button {
+    background-color: #2057a6;
+    color: white;
+    border: 1px solid #2057a6;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
