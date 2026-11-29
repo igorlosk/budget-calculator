@@ -38,6 +38,16 @@
         }
     }
 
+    function formatMonth(monthValue) {
+        const [year, month] = monthValue.split("-").map(Number);
+        const date = new Date(year, month - 1, 1);
+
+        return date.toLocaleDateString("ru-RU", {
+            month: "long",
+            year: "numeric"
+        });
+    }
+
     async function loadHistory() {
         const historyList = document.getElementById("level-history");
         const historyMessage = document.getElementById("history-message");
@@ -62,7 +72,7 @@
 
             for (const entry of history) {
                 const item = document.createElement("li");
-                item.textContent = `${entry.month} — ${entry.level.displayName}`;
+                item.textContent = `${formatMonth(entry.month)} — ${entry.level.displayName}`;
                 historyList.appendChild(item);
             }
         } catch (error) {
@@ -100,7 +110,7 @@
 
             const entry = await response.json();
             message.textContent =
-                `Месяц ${entry.month} закрыт. Уровень за месяц — ${entry.level.displayName}.`;
+                `Месяц закрыт: ${formatMonth(entry.month)}. Уровень — ${entry.level.displayName}.`;
 
             await loadCurrentLevel();
             await loadHistory();
