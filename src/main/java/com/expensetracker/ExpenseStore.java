@@ -1,14 +1,15 @@
 package com.expensetracker;
 
 import org.springframework.stereotype.Component;
+import org.springframework.web.context.annotation.SessionScope;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 @Component
+@SessionScope
 public class ExpenseStore {
 
     private final List<Expense> expenses = new CopyOnWriteArrayList<>(List.of(

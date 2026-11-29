@@ -10,7 +10,10 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
+import org.springframework.web.context.annotation.SessionScope;
+
 @Component
+@SessionScope
 public class MonthlyBudgetStore {
 
     private final Map<YearMonth, BigDecimal> budgetsByMonth = new ConcurrentHashMap<>();

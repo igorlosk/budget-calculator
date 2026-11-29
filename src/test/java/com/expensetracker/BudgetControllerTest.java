@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -19,7 +20,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 @SpringBootTest
 @AutoConfigureMockMvc
-
 public class BudgetControllerTest {
 
     @Autowired
@@ -78,7 +78,10 @@ public class BudgetControllerTest {
         String summaryUrl = "/api/budget/daily-summary";
         String date = "2026-11-04";
 
-        mockMvc.perform(get(summaryUrl).param("date", date))
+        MockHttpSession session = new MockHttpSession();
+
+        mockMvc.perform(get(summaryUrl).param("date", date)
+                        .session(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.spentToday").value(0));
 
@@ -92,11 +95,13 @@ public class BudgetControllerTest {
                 """;
 
         mockMvc.perform(post("/api/expenses")
+                        .session(session)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(newExpenseRequest))
                 .andExpect(status().isCreated());
 
-        mockMvc.perform(get("/api/budget/daily-summary").param("date", date))
+        mockMvc.perform(get("/api/budget/daily-summary").param("date", date)
+                        .session(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.spentToday").value(250))
                 .andExpect(jsonPath("$.remainingMonthlyBudget").value(27700));
@@ -110,17 +115,23 @@ public class BudgetControllerTest {
                 {"amount": 28000}
                 """;
 
+        MockHttpSession session = new MockHttpSession();
+
+
         mockMvc.perform(put(budgetUrl)
+                        .session(session)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated());
 
         mockMvc.perform(put(budgetUrl)
+                        .session(session)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(get("/api/budget/daily-summary").param("date", date))
+        mockMvc.perform(get("/api/budget/daily-summary").param("date", date)
+                        .session(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.availableAtStartOfDay").value(1000.0))
                 .andExpect(jsonPath("$.remainingMonthlyBudget").value(28000));
@@ -138,17 +149,22 @@ public class BudgetControllerTest {
                 {"amount": -500}
                 """;
 
+        MockHttpSession session = new MockHttpSession();
+
         mockMvc.perform(put(budgetUrl)
+                .session(session)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated());
 
         mockMvc.perform(put(budgetUrl)
+                .session(session)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(invalidBudget))
                 .andExpect(status().isBadRequest());
 
-        mockMvc.perform(get("/api/budget/daily-summary").param("date", date))
+        mockMvc.perform(get("/api/budget/daily-summary").param("date", date)
+                .session(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.availableAtStartOfDay").value(1000.0))
                 .andExpect(jsonPath("$.remainingMonthlyBudget").value(30000));
@@ -161,15 +177,20 @@ public class BudgetControllerTest {
         String budgetUrl = "/api/budgets/2027-05";
 
         String body = """
-                {"amount": 0}
-        """;
+                        {"amount": 0}
+                """;
+
+        MockHttpSession session = new MockHttpSession();
+
 
         mockMvc.perform(put(budgetUrl)
+                .session(session)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated());
 
-        mockMvc.perform(get("/api/budget/daily-summary").param("date", date))
+        mockMvc.perform(get("/api/budget/daily-summary").param("date", date)
+                .session(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.availableAtStartOfDay").value(0.0))
                 .andExpect(jsonPath("$.remainingMonthlyBudget").value(0));
