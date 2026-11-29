@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Мой уровень</title>
+</head>
+<body>
+<h1>Мой уровень</h1>
+<p id="current-level">Здесь появиться текущий уровень</p>
+
+<h2>История по месяцам</h2>
+<p id="history-message"></p>
+<ul id="level-history"></ul>
+<script>
+    async function loadCurrentLevel() {
+        const levelElement = document.getElementById("current-level");
+
+        try {
+            const response = await fetch("/api/levels/current");
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+
+            const level = await response.json();
+            levelElement.textContent = level.displayName;
+        } catch (error) {
+            levelElement.textContent = "Не удалось загрузить текущий уровень.";
+            console.error(error);
+        }
+    }
+
+    async function loadHistory() {
+        const historyList = document.getElementById("level-history");
+        const historyMessage = document.getElementById("history-message");
+
+        try {
+            const response = await fetch("/api/levels/history");
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+
+            const history = await response.json();
+
+            historyList.replaceChildren();
+
+            if (history.length === 0) {
+                historyMessage.textContent = "Пока нет закрытых месяцев";
+                return;
+            }
+
+            historyMessage.textContent = "";
+
+            for (const entry of history) {
+                const item = document.createElement("li");
+                item.textContent = `${entry.month} — ${entry.level.displayName}`;
+                historyList.appendChild(item);
+            }
+        } catch (error) {
+            historyMessage.textContent = "Не удалось загрузить историю.";
+            console.error(error);
+        }
+    }
+
+    loadCurrentLevel();
+    loadHistory();
+</script>
+</body>
+</html>
