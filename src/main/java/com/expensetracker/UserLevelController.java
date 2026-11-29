@@ -30,4 +30,12 @@ public class UserLevelController {
                 .map(MonthlyLevelEntryResponse::from)
                 .toList();
     }
+
+    @GetMapping("/api/levels/current")
+    public UserLevelResponse currentLevel(
+            @SessionAttribute(name = "userLevelProgress", required = false)
+            UserLevelProgress progress) {
+        UserLevel level = progress == null ? UserLevel.NOVICE : progress.currentLevel();
+        return UserLevelResponse.from(level);
+    }
 }

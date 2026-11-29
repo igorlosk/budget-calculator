@@ -1,7 +1,10 @@
 package com.expensetracker;
 
+import org.springframework.stereotype.Component;
+
 import java.math.BigDecimal;
 
+@Component
 public class UserLevelCalculator {
 
     public UserLevel nextLevel(UserLevel currentLevel, BigDecimal budget, BigDecimal totalSpent) {
