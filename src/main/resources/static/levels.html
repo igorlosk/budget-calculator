@@ -8,6 +8,14 @@
 <h1>Мой уровень</h1>
 <p id="current-level">Здесь появиться текущий уровень</p>
 
+<form id="close-month-form">
+    <label for="month-to-close">Месяц для закрытия</label>
+    <input id="month-to-close" type="month" required>
+    <button type="submit">Закрыть месяц</button>
+</form>
+
+<p id="close-message" role="status"></p>
+
 <h2>История по месяцам</h2>
 <p id="history-message"></p>
 <ul id="level-history"></ul>
@@ -60,6 +68,47 @@
         } catch (error) {
             historyMessage.textContent = "Не удалось загрузить историю.";
             console.error(error);
+        }
+    }
+
+    const closeForm = document.getElementById("close-month-form");
+    closeForm.addEventListener("submit", closeSelectedMonth);
+
+    async function closeSelectedMonth(event) {
+        event.preventDefault();
+
+        const month = document.getElementById("month-to-close").value;
+        const message = document.getElementById("close-message");
+        const button = closeForm.querySelector("button");
+
+        button.disabled = true;
+        message.textContent = "Закрываем месяц…";
+
+        try {
+            const response = await fetch(`/api/levels/history/${month}`, {
+                method: "PUT"
+            });
+
+            if (response.status === 400) {
+                message.textContent = "Можно закрыть только завершённый месяц.";
+                return;
+            }
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+
+            const entry = await response.json();
+            message.textContent =
+                `Месяц ${entry.month} закрыт. Уровень за месяц — ${entry.level.displayName}.`;
+
+            await loadCurrentLevel();
+            await loadHistory();
+        } catch (error) {
+            message.textContent = "Не удалось закрыть месяц. Попробуй ещё раз.";
+            console.error(error);
+        } finally {
+            button.disabled = false;
         }
     }
 
