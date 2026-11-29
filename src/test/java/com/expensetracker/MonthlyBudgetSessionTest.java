@@ -8,6 +8,8 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
+
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -63,5 +65,82 @@ public class MonthlyBudgetSessionTest {
         mockMvc.perform(put("/api/levels/history/2026-10").session(first))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.level.code").value("AMATEUR"));
+    }
+
+    @Test
+    void keepsSeparateBudgetsForSameMonthAcrossSessions() throws Exception {
+        MockHttpSession first = new MockHttpSession();
+        MockHttpSession second = new MockHttpSession();
+        LocalDate date = LocalDate.of(2026, 10, 1);
+
+        mockMvc.perform(put("/api/budgets/2026-10").session(first)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amount\":3100}"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(put("/api/budgets/2026-10").session(second)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amount\":6200}"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/budget/daily-summary").param("date", date.toString())
+                        .session(first))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.remainingMonthlyBudget").value(3100));
+
+        mockMvc.perform(get("/api/budget/daily-summary").param("date", date.toString())
+                        .session(second))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.remainingMonthlyBudget").value(6200));
+    }
+
+    @Test
+    void keepsMonthlyExpenseTotalsSeparateAcrossSessions() throws Exception {
+        MockHttpSession first = new MockHttpSession();
+        MockHttpSession second = new MockHttpSession();
+
+        String expense1 = """
+                 {
+                  "date": "2026-10-15",
+                  "amount": 250,
+                  "category": "Транспорт",
+                  "mandatory": true
+                }
+                """;
+
+        String expense2 = """
+                {
+                  "date": "2026-10-15",
+                  "amount": 90,
+                  "category": "Транспорт",
+                  "mandatory": false
+                }
+                """;
+
+        mockMvc.perform(post("/api/expenses").session(first)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(expense1))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/expenses").session(second)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(expense2))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/budget/monthly-report").param("month", "2026-10")
+                .session(first))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalSpent").value(250))
+                .andExpect(jsonPath("$.mandatorySpent").value(250))
+                .andExpect(jsonPath("$.unmarkedSpent").value(0))
+                .andExpect(jsonPath("$.byCategory['Транспорт']").value(250));
+
+        mockMvc.perform(get("/api/budget/monthly-report").param("month", "2026-10")
+                        .session(second))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalSpent").value(90))
+                .andExpect(jsonPath("$.mandatorySpent").value(0))
+                .andExpect(jsonPath("$.unmarkedSpent").value(90))
+                .andExpect(jsonPath("$.byCategory['Транспорт']").value(90));
     }
 }

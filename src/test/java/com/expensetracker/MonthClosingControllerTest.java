@@ -122,4 +122,23 @@ public class MonthClosingControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("AMATEUR"));
     }
+
+    @Test
+    void returnsHistoricalLevelOnlyAfterMonthIsClosed() throws Exception {
+
+        MockHttpSession session = new MockHttpSession();
+
+        mockMvc.perform(get("/api/levels/history/2026-10").session(session))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(put("/api/levels/history/2026-10").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.level.code").value("AMATEUR"));
+
+        mockMvc.perform(get("/api/levels/history/2026-10").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.month").value("2026-10"))
+                .andExpect(jsonPath("$.level.code").value("AMATEUR"))
+                .andExpect(jsonPath("$.level.displayName").value("Любитель"));
+    }
 }
