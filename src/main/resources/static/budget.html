@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Бюджет на месяц</title>
+    <script src="/js/budget.js" defer></script>
+</head>
+<body>
+<main>
+    <h1>Бюджет на месяц</h1>
+
+    <form id="budget-form">
+        <p>
+            <label for="budget-month">Месяц</label>
+            <input id="budget-month" type="month" required>
+        </p>
+
+        <p>
+            <label for="budget-amount">Сумма, ₽</label>
+            <input id="budget-amount" type="number"
+                   min="0" step="0.01" required>
+        </p>
+
+        <button type="submit">Сохранить бюджет</button>
+    </form>
+
+    <p id="budget-message" role="status"></p>
+
+    <a href="/levels.html">Мой уровень</a>
+</main>
+</body>
+</html>
