@@ -11,7 +11,6 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.YearMonth;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Optional;
 
 @RestController
 public class UserLevelController {

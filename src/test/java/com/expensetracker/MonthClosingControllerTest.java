@@ -141,4 +141,16 @@ public class MonthClosingControllerTest {
                 .andExpect(jsonPath("$.level.code").value("AMATEUR"))
                 .andExpect(jsonPath("$.level.displayName").value("Любитель"));
     }
+
+    @Test
+    void returnsNotFoundForMissingMonthWhenHistoryExists() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+
+        mockMvc.perform(put("/api/levels/history/2026-10").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.level.code").value("AMATEUR"));
+
+        mockMvc.perform(get("/api/levels/history/2026-09").session(session))
+                .andExpect(status().isNotFound());
+    }
 }
