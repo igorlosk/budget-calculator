@@ -98,4 +98,28 @@ public class MonthClosingControllerTest {
                 .andExpect(jsonPath("$.code").value("AMATEUR"))
                 .andExpect(jsonPath("$.displayName").value("Любитель"));
     }
+
+    @Test
+    void closingMonthInOneSessionKeepsOtherSessionAtNovice() throws Exception {
+
+        MockHttpSession firstSession = new MockHttpSession();
+        MockHttpSession secondSession = new MockHttpSession();
+
+        mockMvc.perform(put("/api/levels/history/2026-10").session(firstSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.level.code").value("AMATEUR"));
+
+        mockMvc.perform(get("/api/levels/current").session(secondSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("NOVICE"));
+
+        mockMvc.perform(get("/api/levels/history").session(secondSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$").isEmpty());
+
+        mockMvc.perform(get("/api/levels/current").session(firstSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("AMATEUR"));
+    }
 }
