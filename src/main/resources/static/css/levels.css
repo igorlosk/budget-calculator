@@ -37,3 +37,8 @@ button:disabled {
     opacity: 0.6;
     cursor: wait;
 }
+
+#all-levels li[aria-current="true"] {
+    font-weight: 700;
+    color: #2057a6;
+}

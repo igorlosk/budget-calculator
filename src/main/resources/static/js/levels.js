@@ -10,6 +10,8 @@ async function loadCurrentLevel() {
 
         const level = await response.json();
         levelElement.textContent = level.displayName;
+        levelElement.dataset.code = level.code;
+        markCurrentLevel();
     } catch (error) {
         levelElement.textContent = "Не удалось загрузить текущий уровень.";
         console.error(error);
@@ -130,11 +132,29 @@ async function loadAllLevels() {
         for (const level of levels) {
             const item = document.createElement("li");
             item.textContent = level.displayName;
+            item.dataset.code = level.code;
             list.appendChild(item);
         }
+
+        markCurrentLevel();
+
+        markCurrentLevel();
     } catch (error) {
         errorMessage.textContent = "Не удалось загрузить список уровней.";
         console.error(error);
+    }
+}
+
+function markCurrentLevel() {
+    const currentCode = document.getElementById("current-level").dataset.code;
+    const items = document.querySelectorAll("#all-levels li");
+
+    for (const item of items) {
+        if (item.dataset.code === currentCode) {
+            item.setAttribute("aria-current", "true");
+        } else {
+            item.removeAttribute("aria-current");
+        }
     }
 }
 
