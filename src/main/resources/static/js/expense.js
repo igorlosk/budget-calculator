@@ -125,7 +125,13 @@ async function showMonthlyCategories(month) {
             list.append(item);
         }
 
-        document.getElementById("report-month").textContent = month;
+        const monthDate = new Date(`${month}-01T12:00:00`);
+        const monthLabel = monthDate.toLocaleDateString("ru-RU", {
+            month: "long",
+            year: "numeric"
+        });
+
+        document.getElementById("report-month").textContent = monthLabel;
         section.hidden = false;
     } catch (error) {
         reportMessage.textContent = "Не удалось загрузить расходы по категориям.";
