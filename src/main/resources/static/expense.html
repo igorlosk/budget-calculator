@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Добавить расход</title>
+    <script src="/js/expense.js" defer></script>
+</head>
+<body>
+<main>
+    <h1>Добавить расход</h1>
+
+    <form id="expense-form">
+        <p>
+            <label for="expense-date">Дата расхода</label>
+            <input id="expense-date" type="date" required>
+        </p>
+
+        <p>
+            <label for="expense-amount">Сумма, ₽</label>
+            <input id="expense-amount" type="number"
+                   min="0.01" step="0.01" required>
+        </p>
+
+        <p>
+            <label for="expense-category">Категория</label>
+            <input id="expense-category" type="text"
+                   placeholder="Например, Транспорт" required>
+        </p>
+
+        <p>
+            <input id="expense-mandatory" type="checkbox">
+            <label for="expense-mandatory">Обязательный расход</label>
+        </p>
+
+        <button type="submit">Добавить расход</button>
+    </form>
+
+    <p id="expense-message" role="status"></p>
+    <section id="daily-summary" hidden>
+        <h2>Сводка за <span id="summary-date"></span></h2>
+        <p>Потрачено за день: <span id="spent-today"></span></p>
+        <p>Остаток бюджета на эту дату: <span id="remaining-budget"></span></p>
+    </section>
+    <a href="/budget.html">Бюджет на месяц</a>
+</main>
+</body>
+</html>
