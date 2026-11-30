@@ -50,6 +50,16 @@
         </form>
 
         <p id="expense-message" role="status"></p>
+        <form id="daily-summary-form" class="border-top pt-4 mt-4">
+            <h2 class="h4 mb-3">Дневная сводка</h2>
+
+            <div class="mb-3">
+                <label for="daily-summary-date" class="form-label">Дата сводки</label>
+                <input id="daily-summary-date" class="form-control" type="date" required>
+            </div>
+
+            <button type="submit" class="btn btn-outline-primary">Показать сводку</button>
+        </form>
         <section id="daily-summary" hidden>
             <h2>Сводка за <span id="summary-date"></span></h2>
             <p>Потрачено за день: <span id="spent-today"></span></p>

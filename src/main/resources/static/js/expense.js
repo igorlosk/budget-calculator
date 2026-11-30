@@ -39,8 +39,13 @@ form.addEventListener("submit", async (event) => {
         message.textContent =
             `Расход добавлен: ${expense.category}, ${expense.amount.toLocaleString("ru-RU")} ₽.`;
         form.reset();
+
+        const month = expense.date.slice(0, 7);
+        dailySummaryDate.value = expense.date;
+        reportMonthInput.value = month;
+
         await showDailySummary(expense.date);
-        await showMonthlyCategories(expense.date.slice(0, 7));
+        await showMonthlyCategories(month);
     } catch (error) {
         message.textContent = "Не удалось добавить расход.";
         console.error(error);
@@ -145,4 +150,12 @@ const reportMonthInput = document.getElementById("report-month-input");
 reportForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     await showMonthlyCategories(reportMonthInput.value);
+});
+
+const dailySummaryForm = document.getElementById("daily-summary-form");
+const dailySummaryDate = document.getElementById("daily-summary-date");
+
+dailySummaryForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    await showDailySummary(dailySummaryDate.value);
 });
