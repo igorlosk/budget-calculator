@@ -42,6 +42,20 @@
         <p>Потрачено за день: <span id="spent-today"></span></p>
         <p>Остаток бюджета на эту дату: <span id="remaining-budget"></span></p>
     </section>
+    <form id="report-form">
+        <label for="report-month-input">Месяц отчёта</label>
+        <input id="report-month-input" type="month" required>
+        <button type="submit">Показать отчёт</button>
+    </form>
+    <section id="category-report" hidden>
+        <h2>Отчёт за <span id="report-month"></span></h2>
+        <p>Всего за месяц: <span id="month-total"></span></p>
+        <p>Обязательные расходы: <span id="month-mandatory"></span></p>
+        <p>Без отметки «Обязательный»: <span id="month-unmarked"></span></p>
+        <p id="empty-category-message" hidden>За этот месяц расходов пока нет.</p>
+        <ul id="category-list"></ul>
+    </section>
+    <p id="category-message" role="status"></p>
     <a href="/budget.html">Бюджет на месяц</a>
 </main>
 </body>

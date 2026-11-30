@@ -28,7 +28,7 @@ form.addEventListener("submit", async (event) => {
     try {
         const response = await fetch("/api/expenses", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {"Content-Type": "application/json"},
             body: JSON.stringify(expense)
         });
 
@@ -40,6 +40,7 @@ form.addEventListener("submit", async (event) => {
             `Расход добавлен: ${expense.category}, ${expense.amount.toLocaleString("ru-RU")} ₽.`;
         form.reset();
         await showDailySummary(expense.date);
+        await showMonthlyCategories(expense.date.slice(0, 7));
     } catch (error) {
         message.textContent = "Не удалось добавить расход.";
         console.error(error);
@@ -81,3 +82,61 @@ async function showDailySummary(date) {
         console.error(error);
     }
 }
+
+async function showMonthlyCategories(month) {
+    const section = document.getElementById("category-report");
+    const list = document.getElementById("category-list");
+    const reportMessage = document.getElementById("category-message");
+
+    section.hidden = true;
+    list.replaceChildren();
+    reportMessage.textContent = "";
+
+    try {
+        const response = await fetch(`/api/budget/monthly-report?month=${month}`);
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        const report = await response.json();
+        const rubles = new Intl.NumberFormat("ru-RU", {
+            style: "currency",
+            currency: "RUB"
+        });
+
+        document.getElementById("month-total").textContent =
+            rubles.format(report.totalSpent);
+
+        document.getElementById("month-mandatory").textContent =
+            rubles.format(report.mandatorySpent);
+
+        document.getElementById("month-unmarked").textContent =
+            rubles.format(report.unmarkedSpent);
+
+        const categories = Object.entries(report.byCategory);
+        const emptyMessage = document.getElementById("empty-category-message");
+
+        emptyMessage.hidden = categories.length > 0;
+
+        for (const [category, amount] of categories) {
+            const item = document.createElement("li");
+            item.textContent = `${category} — ${rubles.format(amount)}`;
+            list.append(item);
+        }
+
+        document.getElementById("report-month").textContent = month;
+        section.hidden = false;
+    } catch (error) {
+        reportMessage.textContent = "Не удалось загрузить расходы по категориям.";
+        console.error(error);
+    }
+}
+
+const reportForm = document.getElementById("report-form");
+const reportMonthInput = document.getElementById("report-month-input");
+
+reportForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    await showMonthlyCategories(reportMonthInput.value);
+});
