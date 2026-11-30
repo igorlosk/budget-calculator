@@ -81,8 +81,18 @@ async function showDailySummary(date) {
         document.getElementById("spent-today").textContent =
             rubles.format(summary.spentToday);
 
-        document.getElementById("available-at-end").textContent =
-            rubles.format(summary.balanceThroughDate);
+        const balance = summary.balanceThroughDate;
+        const isOverspent = balance < 0;
+
+        const balanceLabel = document.getElementById("day-balance-label");
+        const balanceAmount = document.getElementById("available-at-end");
+
+        balanceLabel.textContent = isOverspent
+            ? "Перерасход на конец дня:"
+            : "Доступно на конец дня:";
+
+        balanceAmount.textContent = rubles.format(Math.abs(balance));
+        balanceAmount.classList.toggle("text-danger", isOverspent);
 
         document.getElementById("remaining-budget").textContent =
             rubles.format(summary.remainingMonthlyBudget);
