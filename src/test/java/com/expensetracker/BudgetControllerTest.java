@@ -108,6 +108,51 @@ public class BudgetControllerTest {
     }
 
     @Test
+    void carriesOverspendingIntoNextDayAvailableAmount() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        String summaryUrl = "/api/budget/daily-summary";
+
+        mockMvc.perform(put("/api/budgets/2027-04")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {"amount": 30000}
+                            """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/expenses")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "date": "2027-04-01",
+                              "amount": 1250,
+                              "category": "Еда",
+                              "mandatory": false
+                            }
+                            """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get(summaryUrl)
+                        .session(session)
+                        .param("date", "2027-04-01"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.availableAtStartOfDay").value(1000))
+                .andExpect(jsonPath("$.spentToday").value(1250))
+                .andExpect(jsonPath("$.balanceThroughDate").value(-250))
+                .andExpect(jsonPath("$.remainingMonthlyBudget").value(28750));
+
+        mockMvc.perform(get(summaryUrl)
+                        .session(session)
+                        .param("date", "2027-04-02"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.availableAtStartOfDay").value(750))
+                .andExpect(jsonPath("$.spentToday").value(0))
+                .andExpect(jsonPath("$.balanceThroughDate").value(750))
+                .andExpect(jsonPath("$.remainingMonthlyBudget").value(28750));
+    }
+
+    @Test
     void repeatedPutKeepsSameMonthlyBudget() throws Exception {
         String date = "2027-02-01";
         String budgetUrl = "/api/budgets/2027-02";
@@ -152,19 +197,19 @@ public class BudgetControllerTest {
         MockHttpSession session = new MockHttpSession();
 
         mockMvc.perform(put(budgetUrl)
-                .session(session)
+                        .session(session)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated());
 
         mockMvc.perform(put(budgetUrl)
-                .session(session)
+                        .session(session)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(invalidBudget))
                 .andExpect(status().isBadRequest());
 
         mockMvc.perform(get("/api/budget/daily-summary").param("date", date)
-                .session(session))
+                        .session(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.availableAtStartOfDay").value(1000.0))
                 .andExpect(jsonPath("$.remainingMonthlyBudget").value(30000));
@@ -184,13 +229,13 @@ public class BudgetControllerTest {
 
 
         mockMvc.perform(put(budgetUrl)
-                .session(session)
+                        .session(session)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated());
 
         mockMvc.perform(get("/api/budget/daily-summary").param("date", date)
-                .session(session))
+                        .session(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.availableAtStartOfDay").value(0.0))
                 .andExpect(jsonPath("$.remainingMonthlyBudget").value(0));
