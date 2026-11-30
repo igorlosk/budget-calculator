@@ -75,8 +75,14 @@ async function showDailySummary(date) {
         document.getElementById("summary-date").textContent =
             `${day}.${month}.${year}`;
 
+        document.getElementById("available-at-start").textContent =
+            rubles.format(summary.availableAtStartOfDay);
+
         document.getElementById("spent-today").textContent =
             rubles.format(summary.spentToday);
+
+        document.getElementById("available-at-end").textContent =
+            rubles.format(summary.balanceThroughDate);
 
         document.getElementById("remaining-budget").textContent =
             rubles.format(summary.remainingMonthlyBudget);
