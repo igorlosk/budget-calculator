@@ -104,12 +104,17 @@ async function showDailySummary(date) {
     }
 }
 
+let latestReportRequest = 0;
+
 async function showMonthlyCategories(month) {
+    const requestId = ++latestReportRequest;
+
     const section = document.getElementById("category-report");
     const list = document.getElementById("category-list");
     const reportMessage = document.getElementById("category-message");
 
     section.hidden = true;
+    document.getElementById("monthly-purchases").hidden = true;
     list.replaceChildren();
     reportMessage.textContent = "";
 
@@ -121,6 +126,7 @@ async function showMonthlyCategories(month) {
         }
 
         const report = await response.json();
+        if (requestId !== latestReportRequest) return;
         const rubles = new Intl.NumberFormat("ru-RU", {
             style: "currency",
             currency: "RUB"
@@ -154,7 +160,9 @@ async function showMonthlyCategories(month) {
 
         document.getElementById("report-month").textContent = monthLabel;
         section.hidden = false;
+        await showMonthlyPurchases(month, rubles, requestId);
     } catch (error) {
+        if (requestId !== latestReportRequest) return;
         reportMessage.textContent = "Не удалось загрузить расходы по категориям.";
         console.error(error);
     }
@@ -175,3 +183,48 @@ dailySummaryForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     await showDailySummary(dailySummaryDate.value);
 });
+
+async function showMonthlyPurchases(month, rubles, requestId) {
+    const section = document.getElementById("monthly-purchases");
+    const list = document.getElementById("purchase-list");
+    const message = document.getElementById("purchase-message");
+
+    section.hidden = false;
+    list.replaceChildren();
+    message.textContent = "Загружаем покупки…";
+
+    try {
+        const response = await fetch(`/api/expenses?month=${month}`);
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        const expenses = await response.json();
+
+        if (requestId !== latestReportRequest) return;
+
+        for (const expense of expenses) {
+            const [year, monthNumber, day] = expense.date.split("-");
+            const dateLabel = `${day}.${monthNumber}.${year}`;
+            const mandatoryLabel = expense.mandatory
+                ? "обязательный расход"
+                : "без отметки";
+
+            const item = document.createElement("li");
+            item.className = "list-group-item";
+            item.textContent =
+                `${dateLabel} · ${expense.category} · ${rubles.format(expense.amount)} · ${mandatoryLabel}`;
+
+            list.append(item);
+        }
+
+        message.textContent = "";
+        section.hidden = expenses.length === 0;
+    } catch (error) {
+        if (requestId !== latestReportRequest) return;
+
+        message.textContent = "Не удалось загрузить список покупок.";
+        console.error(error);
+    }
+}
