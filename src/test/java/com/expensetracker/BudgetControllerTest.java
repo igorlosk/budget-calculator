@@ -116,21 +116,21 @@ public class BudgetControllerTest {
                         .session(session)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                            {"amount": 30000}
-                            """))
+                                {"amount": 30000}
+                                """))
                 .andExpect(status().isCreated());
 
         mockMvc.perform(post("/api/expenses")
                         .session(session)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                            {
-                              "date": "2027-04-01",
-                              "amount": 1250,
-                              "category": "Еда",
-                              "mandatory": false
-                            }
-                            """))
+                                {
+                                  "date": "2027-04-01",
+                                  "amount": 1250,
+                                  "category": "Еда",
+                                  "mandatory": false
+                                }
+                                """))
                 .andExpect(status().isCreated());
 
         mockMvc.perform(get(summaryUrl)
@@ -150,6 +150,59 @@ public class BudgetControllerTest {
                 .andExpect(jsonPath("$.spentToday").value(0))
                 .andExpect(jsonPath("$.balanceThroughDate").value(750))
                 .andExpect(jsonPath("$.remainingMonthlyBudget").value(28750));
+    }
+
+    @Test
+    void startsNewMonthWithItsOwnBudgetAfterPreviousMonthOverspending() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        String summaryUrl = "/api/budget/daily-summary";
+
+        mockMvc.perform(put("/api/budgets/2027-04")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"amount": 30000}
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(put("/api/budgets/2027-05")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"amount": 62000}
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/expenses")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "date": "2027-04-30",
+                                  "amount": 30500,
+                                  "category": "Покупки",
+                                  "mandatory": false
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get(summaryUrl)
+                        .session(session)
+                        .param("date", "2027-04-30"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.availableAtStartOfDay").value(30000))
+                .andExpect(jsonPath("$.spentToday").value(30500))
+                .andExpect(jsonPath("$.balanceThroughDate").value(-500))
+                .andExpect(jsonPath("$.remainingMonthlyBudget").value(-500));
+
+        mockMvc.perform(get(summaryUrl)
+                        .session(session)
+                        .param("date", "2027-05-01"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.availableAtStartOfDay").value(2000))
+                .andExpect(jsonPath("$.spentToday").value(0))
+                .andExpect(jsonPath("$.balanceThroughDate").value(2000))
+                .andExpect(jsonPath("$.remainingMonthlyBudget").value(62000));
     }
 
     @Test
