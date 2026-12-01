@@ -206,6 +206,56 @@ public class BudgetControllerTest {
     }
 
     @Test
+    void dailySummaryIncludesRoundingCentOnSecondDay() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        String summaryUrl = "/api/budget/daily-summary";
+
+        mockMvc.perform(put("/api/budgets/2027-04")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"amount": 1000}
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/expenses")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "date": "2027-04-01",
+                                  "amount": 33.33,
+                                  "category": "Еда",
+                                  "mandatory": false
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/expenses")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "date": "2027-04-02",
+                                  "amount": 10.01,
+                                  "category": "Транспорт",
+                                  "mandatory": false
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get(summaryUrl)
+                        .session(session)
+                        .param("date", "2027-04-02"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.availableAtStartOfDay").value(33.34))
+                .andExpect(jsonPath("$.spentToday").value(10.01))
+                .andExpect(jsonPath("$.balanceThroughDate").value(23.33))
+                .andExpect(jsonPath("$.remainingMonthlyBudget").value(956.66));
+
+    }
+
+    @Test
     void repeatedPutKeepsSameMonthlyBudget() throws Exception {
         String date = "2027-02-01";
         String budgetUrl = "/api/budgets/2027-02";
@@ -305,4 +355,5 @@ public class BudgetControllerTest {
                 .andExpect(jsonPath("$.byCategory").isMap())
                 .andExpect(jsonPath("$.byCategory").isEmpty());
     }
+
 }
