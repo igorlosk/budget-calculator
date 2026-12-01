@@ -10,6 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
@@ -46,6 +47,16 @@ public class BudgetController {
     @ResponseStatus(HttpStatus.CREATED)
     public void addExpense(@RequestBody Expense expense) {
         expenseStore.add(expense);
+    }
+
+    @GetMapping("/api/expenses")
+    public List<Expense> listExpenses(
+            @RequestParam("month") @DateTimeFormat(pattern = "uuuu-MM") YearMonth month) {
+
+        return expenseStore.findAll().stream()
+                .filter(expense -> YearMonth.from(expense.date()).equals(month))
+                .sorted(Comparator.comparing(Expense::date).reversed())
+                .toList();
     }
 
     @PutMapping("/api/budgets/{month}")
