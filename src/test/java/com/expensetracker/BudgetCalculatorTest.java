@@ -113,11 +113,11 @@ class BudgetCalculatorTest {
     void summarizesExpensesForRequestedMonth() {
         List<Expense> expenses = List.of(
                 new Expense(LocalDate.of(2026, 10, 31), new BigDecimal("900"), "Книги", true),
-                new Expense(LocalDate.of(2026, 11, 1),  new BigDecimal("700"), "Еда", true),
-                new Expense(LocalDate.of(2026, 11, 3),  new BigDecimal("1200"), "Еда", true),
-                new Expense(LocalDate.of(2026, 11, 3),  new BigDecimal("150"), "Еда", false),
+                new Expense(LocalDate.of(2026, 11, 1), new BigDecimal("700"), "Еда", true),
+                new Expense(LocalDate.of(2026, 11, 3), new BigDecimal("1200"), "Еда", true),
+                new Expense(LocalDate.of(2026, 11, 3), new BigDecimal("150"), "Еда", false),
                 new Expense(LocalDate.of(2026, 11, 30), new BigDecimal("250"), "Транспорт", true),
-                new Expense(LocalDate.of(2026, 12, 1),  new BigDecimal("400"), "Одежда", false)
+                new Expense(LocalDate.of(2026, 12, 1), new BigDecimal("400"), "Одежда", false)
         );
 
         MonthlyExpenseReport report =
@@ -147,4 +147,30 @@ class BudgetCalculatorTest {
         assertTrue(report.byCategory().isEmpty());
     }
 
+    @Test
+    void plannedAmountReachesFullBudgetOnLastDayDespiteRounding() {
+        BigDecimal budget = new BigDecimal("1000.00");
+        LocalDate lastDayOfApril = LocalDate.of(2027, 4, 30);
+
+        BigDecimal planned = calculator.plannedThroughDate(budget, lastDayOfApril);
+
+        assertEquals(0, budget.compareTo(planned),
+                () -> "На последний день ожидалось " + budget
+                        + ", рассчитано " + planned);
+    }
+
+    @Test
+    void roundsCumulativePlanToCentsOnSecondDay() {
+        BigDecimal budget = new BigDecimal("1000.00");
+        LocalDate date = LocalDate.of(2027, 4, 2);
+
+        BigDecimal planned = calculator.plannedThroughDate(budget, date);
+        BigDecimal expected = new BigDecimal("66.67");
+
+        assertEquals(0, expected.compareTo(planned),
+                () -> "План на " + date + ": ожидалось " + expected
+                        + ", рассчитано " + planned);
+
+
+    }
 }
