@@ -43,6 +43,14 @@
                         <option value="">Все категории</option>
                     </select>
                 </div>
+                <div class="mb-3">
+                    <label for="purchase-mandatory" class="form-label">Обязательность расхода</label>
+                    <select id="purchase-mandatory" class="form-select">
+                        <option value="">Все покупки</option>
+                        <option value="true">Обязательные</option>
+                        <option value="false">Без отметки</option>
+                    </select>
+                </div>
                 <p id="purchase-message" role="status"></p>
                 <ul id="purchase-list" class="list-group"></ul>
             </div>

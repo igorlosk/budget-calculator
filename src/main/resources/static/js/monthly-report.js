@@ -7,6 +7,7 @@ const purchaseList = document.getElementById("purchase-list");
 const purchaseMessage = document.getElementById("purchase-message");
 const rubles = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB" });
 const categoryFilter = document.getElementById("purchase-category");
+const mandatoryFilter = document.getElementById("purchase-mandatory");
 let latestRequest = 0;
 let displayedMonth = "";
 
@@ -37,6 +38,7 @@ async function showMonthlyReport(month) {
         const list = document.getElementById("category-list");
         list.replaceChildren();
         categoryFilter.replaceChildren(new Option("Все категории", ""));
+        mandatoryFilter.value = "";
 
         for (const [category, amount] of categories) {
             const item = document.createElement("li");
@@ -61,7 +63,14 @@ async function showMonthlyReport(month) {
 
 async function showPurchases(month, category, requestId) {
     const params = new URLSearchParams({ month });
-    if (category !== "") params.set("category", category);
+
+    if (category !== "") {
+        params.set("category", category);
+    }
+
+    if (mandatoryFilter.value !== "") {
+        params.set("mandatory", mandatoryFilter.value);
+    }
 
     purchases.hidden = false;
     purchaseList.replaceChildren();
@@ -91,9 +100,12 @@ async function showPurchases(month, category, requestId) {
     }
 }
 
-categoryFilter.addEventListener("change", () => {
+function refreshPurchases() {
     showPurchases(displayedMonth, categoryFilter.value, ++latestRequest);
-});
+}
+
+categoryFilter.addEventListener("change", refreshPurchases);
+mandatoryFilter.addEventListener("change", refreshPurchases);
 
 form.addEventListener("submit", (event) => {
     event.preventDefault();

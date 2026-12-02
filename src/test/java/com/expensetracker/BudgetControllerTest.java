@@ -2,6 +2,8 @@ package com.expensetracker;
 
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -380,6 +382,83 @@ public class BudgetControllerTest {
                 .andExpect(jsonPath("$[1].date").value("2026-12-02"))
                 .andExpect(jsonPath("$[1].category").value("Транспорт"));
 
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "true,  2026-12-01, 500",
+            "false, 2026-12-03, 150"
+    })
+    void filtersMonthlyExpensesByCategoryAndMandatoryFlag(
+            boolean mandatory,
+            String expectedDate,
+            int expectedAmount) throws Exception {
+
+        MockHttpSession session = new MockHttpSession();
+
+        mockMvc.perform(post("/api/expenses")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "date": "2026-12-01",
+                                  "amount": 500,
+                                  "category": "Еда",
+                                  "mandatory": true
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/expenses")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "date": "2026-12-03",
+                                  "amount": 150,
+                                  "category": "Еда",
+                                  "mandatory": false
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/expenses")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "date": "2026-12-05",
+                                  "amount": 700,
+                                  "category": "Транспорт",
+                                  "mandatory": true
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/expenses")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "date": "2027-01-01",
+                                  "amount": 900,
+                                  "category": "Еда",
+                                  "mandatory": true
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/expenses")
+                        .session(session)
+                        .param("month", "2026-12")
+                        .param("category", "Еда")
+                        .param("mandatory", Boolean.toString(mandatory)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].date").value(expectedDate))
+                .andExpect(jsonPath("$[0].amount").value(expectedAmount))
+                .andExpect(jsonPath("$[0].category").value("Еда"))
+                .andExpect(jsonPath("$[0].mandatory").value(mandatory));
     }
 
     @Test
