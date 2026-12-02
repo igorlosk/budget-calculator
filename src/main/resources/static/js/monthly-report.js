@@ -92,7 +92,17 @@ async function showPurchases(month, category, requestId) {
             purchaseList.append(item);
         }
 
-        purchaseMessage.textContent = expenses.length ? "" : "Покупок по этому выбору нет.";
+        if (expenses.length === 0) {
+            purchaseMessage.textContent = "Покупок по этому выбору нет.";
+        } else {
+            const totalKopecks = expenses.reduce((sum, expense) => {
+                return sum + Math.round(expense.amount * 100);
+            }, 0);
+
+            const formattedTotal = rubles.format(totalKopecks / 100);
+            purchaseMessage.textContent =
+                `Покупок: ${expenses.length} · На сумму: ${formattedTotal}`;
+        }
     } catch (error) {
         if (requestId !== latestRequest) return;
         purchaseMessage.textContent = "Не удалось загрузить список покупок.";
