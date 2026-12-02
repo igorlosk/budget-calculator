@@ -314,6 +314,75 @@ public class BudgetControllerTest {
     }
 
     @Test
+    void listsOnlyRequestedCategoryWithinMonth() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+
+        mockMvc.perform(post("/api/expenses")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "date": "2026-12-02",
+                                  "amount": 500,
+                                  "category": "Транспорт",
+                                  "mandatory": true
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/expenses")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "date": "2026-12-03",
+                                  "amount": 350,
+                                  "category": "Кофе",
+                                  "mandatory": false
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/expenses")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "date": "2027-01-01",
+                                  "amount": 900,
+                                  "category": "Транспорт",
+                                  "mandatory": true
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/expenses")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "date": "2026-12-05",
+                                  "amount": 500,
+                                  "category": "Транспорт",
+                                  "mandatory": true
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/expenses")
+                        .session(session)
+                        .param("month", "2026-12")
+                        .param("category", "Транспорт"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].date").value("2026-12-05"))
+                .andExpect(jsonPath("$[0].category").value("Транспорт"))
+                .andExpect(jsonPath("$[1].date").value("2026-12-02"))
+                .andExpect(jsonPath("$[1].category").value("Транспорт"));
+
+    }
+
+    @Test
     void repeatedPutKeepsSameMonthlyBudget() throws Exception {
         String date = "2027-02-01";
         String budgetUrl = "/api/budgets/2027-02";

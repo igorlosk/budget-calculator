@@ -51,10 +51,12 @@ public class BudgetController {
 
     @GetMapping("/api/expenses")
     public List<Expense> listExpenses(
-            @RequestParam("month") @DateTimeFormat(pattern = "uuuu-MM") YearMonth month) {
+            @RequestParam("month") @DateTimeFormat(pattern = "uuuu-MM") YearMonth month,
+            @RequestParam(name = "category", required = false) String category) {
 
         return expenseStore.findAll().stream()
                 .filter(expense -> YearMonth.from(expense.date()).equals(month))
+                .filter(expense -> category == null || category.equals(expense.category()))
                 .sorted(Comparator.comparing(Expense::date).reversed())
                 .toList();
     }
