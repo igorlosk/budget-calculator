@@ -1,6 +1,7 @@
 package com.expensetracker;
 
 
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -12,6 +13,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -560,6 +562,49 @@ public class BudgetControllerTest {
                 .andExpect(jsonPath("$.unmarkedSpent").value(0))
                 .andExpect(jsonPath("$.byCategory").isMap())
                 .andExpect(jsonPath("$.byCategory").isEmpty());
+    }
+
+    @Test
+    void assignsDifferentIdsToIdenticalExpenses() throws Exception {
+
+        MockHttpSession session = new MockHttpSession();
+
+        String expense = """
+                {
+                  "date": "2027-04-05",
+                  "amount": 350,
+                  "category": "Кофе",
+                  "mandatory": false
+                }
+                """;
+
+        mockMvc.perform(post("/api/expenses")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(expense))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/expenses")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(expense))
+                .andExpect(status().isCreated());
+
+        String response = mockMvc.perform(get("/api/expenses")
+                        .session(session)
+                        .param("month", "2027-04"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").isNumber())
+                .andExpect(jsonPath("$[1].id").isNumber())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        Number firstId = JsonPath.read(response, "$[0].id");
+        Number secondId = JsonPath.read(response, "$[1].id");
+
+        assertNotEquals(firstId.longValue(), secondId.longValue());
     }
 
 }
