@@ -13,6 +13,8 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
+
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -20,6 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 
 
 @SpringBootTest
@@ -605,6 +608,84 @@ public class BudgetControllerTest {
         Number secondId = JsonPath.read(response, "$[1].id");
 
         assertNotEquals(firstId.longValue(), secondId.longValue());
+    }
+
+    @Test
+    void deletesExpenseByIdAndUpdatesDailySummary() throws Exception {
+
+        MockHttpSession session = new MockHttpSession();
+
+        LocalDate date = LocalDate.of(2027,4,1);
+
+        mockMvc.perform(put("/api/budgets/2027-04")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"amount": 30000}
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/expenses")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "date": "2027-04-01",
+                                  "amount": 700,
+                                  "category": "Еда",
+                                  "mandatory": true
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/expenses")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "date": "2027-04-01",
+                                  "amount": 300,
+                                  "category": "Кофе",
+                                  "mandatory": false
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        String response = mockMvc.perform(get("/api/expenses")
+                        .session(session)
+                        .param("month", "2027-04")
+                        .param("category", "Кофе"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].amount").value(300))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        Number expenseId = JsonPath.read(response, "$[0].id");
+
+        mockMvc.perform(delete("/api/expenses/{id}", expenseId.longValue())
+                        .session(session))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/expenses")
+                        .session(session)
+                        .param("month", "2027-04"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].date").value("2027-04-01"))
+                .andExpect(jsonPath("$[0].amount").value(700))
+                .andExpect(jsonPath("$[0].category").value("Еда"))
+                .andExpect(jsonPath("$[0].mandatory").value(true));
+
+        mockMvc.perform(get("/api/budget/daily-summary").param("date", date.toString())
+                        .session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.availableAtStartOfDay").value(1000))
+                .andExpect(jsonPath("$.spentToday").value(700))
+                .andExpect(jsonPath("$.balanceThroughDate").value(300))
+                .andExpect(jsonPath("$.remainingMonthlyBudget").value(29300));
+
     }
 
 }
