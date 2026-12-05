@@ -51,4 +51,8 @@ public class ExpenseStore {
     public synchronized Map<Long, Expense> findAllWithIds() {
         return new LinkedHashMap<>(expenses);
     }
+
+    public synchronized boolean deleteById(long id) {
+        return expenses.remove(id) != null;
+    }
 }

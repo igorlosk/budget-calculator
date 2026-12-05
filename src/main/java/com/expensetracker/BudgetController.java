@@ -102,4 +102,15 @@ public class BudgetController {
             @RequestParam("month") @DateTimeFormat(pattern = "uuuu-MM") YearMonth month) {
         return budgetCalculator.monthlyExpenseReport(expenseStore.findAll(), month);
     }
+
+    @DeleteMapping("/api/expenses/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteExpense(@PathVariable("id") long id) {
+        if (!expenseStore.deleteById(id)) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Расход не найден"
+            );
+        }
+    }
 }
