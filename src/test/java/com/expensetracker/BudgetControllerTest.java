@@ -615,7 +615,7 @@ public class BudgetControllerTest {
 
         MockHttpSession session = new MockHttpSession();
 
-        LocalDate date = LocalDate.of(2027,4,1);
+        LocalDate date = LocalDate.of(2027, 4, 1);
 
         mockMvc.perform(put("/api/budgets/2027-04")
                         .session(session)
@@ -688,4 +688,48 @@ public class BudgetControllerTest {
 
     }
 
+    @Test
+    void returnsNotFoundWhenDeletingSameExpenseTwice() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+
+        mockMvc.perform(post("/api/expenses")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "date": "2027-05-10",
+                                  "amount": 450,
+                                  "category": "Кофе",
+                                  "mandatory": false
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        String response = mockMvc.perform(get("/api/expenses")
+                        .session(session)
+                        .param("month", "2027-05")
+                        .param("category", "Кофе"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].amount").value(450))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        Number expenseId = JsonPath.read(response, "$[0].id");
+
+        mockMvc.perform(delete("/api/expenses/{id}", expenseId.longValue())
+                        .session(session))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(delete("/api/expenses/{id}", expenseId.longValue())
+                        .session(session))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/api/expenses")
+                        .session(session)
+                        .param("month", "2027-05"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
 }
