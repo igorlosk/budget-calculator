@@ -15,6 +15,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -731,5 +732,84 @@ public class BudgetControllerTest {
                         .param("month", "2027-05"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void deletingExpenseDoesNotAffectAnotherSession() throws Exception {
+
+        MockHttpSession firstSession = new MockHttpSession();
+        MockHttpSession secondSession = new MockHttpSession();
+
+        mockMvc.perform(post("/api/expenses")
+                        .session(firstSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "date": "2027-06-10",
+                                  "amount": 500,
+                                  "category": "Кофе",
+                                  "mandatory": false
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/expenses")
+                        .session(secondSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "date": "2027-06-10",
+                                  "amount": 900,
+                                  "category": "Транспорт",
+                                  "mandatory": true
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        String firstResponse = mockMvc.perform(get("/api/expenses")
+                        .session(firstSession)
+                        .param("month", "2027-06"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].amount").value(500))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        String secondResponse = mockMvc.perform(get("/api/expenses")
+                        .session(secondSession)
+                        .param("month", "2027-06"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].amount").value(900))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        Number firstId = JsonPath.read(firstResponse, "$[0].id");
+        Number secondId = JsonPath.read(secondResponse, "$[0].id");
+
+        assertEquals(firstId.longValue(), secondId.longValue());
+
+        mockMvc.perform(delete("/api/expenses/{id}",
+                        firstId.longValue())
+                        .session(firstSession))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/expenses")
+                        .session(firstSession)
+                        .param("month", "2027-06"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        mockMvc.perform(get("/api/expenses")
+                        .session(secondSession)
+                        .param("month", "2027-06"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].amount").value(900))
+                .andExpect(jsonPath("$[0].category").value("Транспорт"))
+                .andExpect(jsonPath("$[0].mandatory").value(true))
+                .andExpect(jsonPath("$[0].id").value(secondId.longValue()));
     }
 }
