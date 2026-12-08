@@ -686,7 +686,6 @@ public class BudgetControllerTest {
                 .andExpect(jsonPath("$.spentToday").value(700))
                 .andExpect(jsonPath("$.balanceThroughDate").value(300))
                 .andExpect(jsonPath("$.remainingMonthlyBudget").value(29300));
-
     }
 
     @Test
