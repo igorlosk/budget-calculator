@@ -811,4 +811,61 @@ public class BudgetControllerTest {
                 .andExpect(jsonPath("$[0].mandatory").value(true))
                 .andExpect(jsonPath("$[0].id").value(secondId.longValue()));
     }
+
+    @Test
+    void updatesExistingExpenseAndPreservesId() throws Exception {
+
+        MockHttpSession session = new MockHttpSession();
+
+        mockMvc.perform(post("/api/expenses")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "date": "2027-07-01",
+                                  "amount": 500,
+                                  "category": "Кофе",
+                                  "mandatory": false
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        String response = mockMvc.perform(get("/api/expenses")
+                        .session(session)
+                        .param("month", "2027-07"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].amount").value(500))
+                .andExpect(jsonPath("$[0].category").value("Кофе"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        Number expenseId = JsonPath.read(response, "$[0].id");
+
+        mockMvc.perform(put("/api/expenses/{id}", expenseId.longValue())
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                        {
+                          "date": "2027-07-02",
+                          "amount": 750,
+                          "category": "Еда",
+                          "mandatory": true
+                        }
+                        """))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/expenses")
+                        .session(session)
+                        .param("month", "2027-07"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].amount").value(750))
+                .andExpect(jsonPath("$[0].category").value("Еда"))
+                .andExpect(jsonPath("$[0].mandatory").value(true))
+                .andExpect(jsonPath("$[0].date").value("2027-07-02"))
+                .andExpect(jsonPath("$[0].id").value(expenseId.longValue()));
+
+    }
 }
