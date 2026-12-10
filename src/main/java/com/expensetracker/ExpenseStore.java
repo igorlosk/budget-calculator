@@ -55,4 +55,8 @@ public class ExpenseStore {
     public synchronized boolean deleteById(long id) {
         return expenses.remove(id) != null;
     }
+
+    public synchronized boolean updateById(long id, Expense expense) {
+        return expenses.replace(id, expense) != null;
+    }
 }

@@ -113,4 +113,17 @@ public class BudgetController {
             );
         }
     }
+
+    @PutMapping("/api/expenses/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateExpense(
+            @PathVariable("id") long id,
+            @RequestBody Expense expense) {
+        if (!expenseStore.updateById(id, expense)) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Расход не найден"
+            );
+        }
+    }
 }
