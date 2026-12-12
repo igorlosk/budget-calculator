@@ -847,13 +847,13 @@ public class BudgetControllerTest {
                         .session(session)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                        {
-                          "date": "2027-07-02",
-                          "amount": 750,
-                          "category": "Еда",
-                          "mandatory": true
-                        }
-                        """))
+                                {
+                                  "date": "2027-07-02",
+                                  "amount": 750,
+                                  "category": "Еда",
+                                  "mandatory": true
+                                }
+                                """))
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/expenses")
@@ -867,5 +867,104 @@ public class BudgetControllerTest {
                 .andExpect(jsonPath("$[0].date").value("2027-07-02"))
                 .andExpect(jsonPath("$[0].id").value(expenseId.longValue()));
 
+    }
+
+    @Test
+    void movingExpenseToAnotherMonthUpdatesBothMonthlyReports() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+
+        mockMvc.perform(post("/api/expenses")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "date": "2027-07-15",
+                                  "amount": 500,
+                                  "category": "Кофе",
+                                  "mandatory": false
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/expenses")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "date": "2027-07-31",
+                                  "amount": 1200,
+                                  "category": "Транспорт",
+                                  "mandatory": true
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/budget/monthly-report")
+                        .session(session)
+                        .param("month", "2027-07"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalSpent").value(1700))
+                .andExpect(jsonPath("$.mandatorySpent").value(1200))
+                .andExpect(jsonPath("$.unmarkedSpent").value(500))
+                .andExpect(jsonPath("$.byCategory['Кофе']").value(500))
+                .andExpect(jsonPath("$.byCategory['Транспорт']").value(1200));
+
+        String response = mockMvc.perform(get("/api/expenses")
+                        .session(session)
+                        .param("month", "2027-07")
+                        .param("category", "Транспорт"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").isNumber())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        Number expenseId = JsonPath.read(response, "$[0].id");
+
+        mockMvc.perform(put("/api/expenses/{id}", expenseId.longValue())
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "date": "2027-08-01",
+                                  "amount": 1200,
+                                  "category": "Транспорт",
+                                  "mandatory": true
+                                }
+                                """))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/budget/monthly-report")
+                        .session(session)
+                        .param("month", "2027-07"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalSpent").value(500))
+                .andExpect(jsonPath("$.mandatorySpent").value(0))
+                .andExpect(jsonPath("$.unmarkedSpent").value(500))
+                .andExpect(jsonPath("$.byCategory['Кофе']").value(500))
+                .andExpect(jsonPath("$.byCategory['Транспорт']").doesNotExist());
+
+        mockMvc.perform(get("/api/budget/monthly-report")
+                        .session(session)
+                        .param("month", "2027-08"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalSpent").value(1200))
+                .andExpect(jsonPath("$.mandatorySpent").value(1200))
+                .andExpect(jsonPath("$.unmarkedSpent").value(0))
+                .andExpect(jsonPath("$.byCategory['Транспорт']").value(1200))
+                .andExpect(jsonPath("$.byCategory['Кофе']").doesNotExist());
+
+
+        mockMvc.perform(get("/api/expenses")
+                        .session(session)
+                        .param("month", "2027-08"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].amount").value(1200))
+                .andExpect(jsonPath("$[0].category").value("Транспорт"))
+                .andExpect(jsonPath("$[0].mandatory").value(true))
+                .andExpect(jsonPath("$[0].date").value("2027-08-01"))
+                .andExpect(jsonPath("$[0].id").value(expenseId.longValue()));
     }
 }
