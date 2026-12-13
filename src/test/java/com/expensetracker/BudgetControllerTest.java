@@ -967,4 +967,70 @@ public class BudgetControllerTest {
                 .andExpect(jsonPath("$[0].date").value("2027-08-01"))
                 .andExpect(jsonPath("$[0].id").value(expenseId.longValue()));
     }
+
+    @Test
+    void rejectsChangingAlreadyEstablishedMonthlyBudget() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+
+        mockMvc.perform(put("/api/budgets/2027-04")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "amount": 30000
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(put("/api/budgets/2027-04")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "amount": 40000
+                                }
+                                """))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(get("/api/budget/daily-summary").param("date", "2027-04-01")
+                        .session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.availableAtStartOfDay").value(1000))
+                .andExpect(jsonPath("$.spentToday").value(0))
+                .andExpect(jsonPath("$.balanceThroughDate").value(1000))
+                .andExpect(jsonPath("$.remainingMonthlyBudget").value(30000));
+    }
+
+    @Test
+    void acceptsRepeatedBudgetWithDifferentDecimalScale() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+
+        mockMvc.perform(put("/api/budgets/2027-05")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "amount": 31000
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(put("/api/budgets/2027-05")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "amount": 31000.00
+                                }
+                                """))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/budget/daily-summary").param("date", "2027-05-01")
+                        .session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.availableAtStartOfDay").value(1000))
+                .andExpect(jsonPath("$.spentToday").value(0))
+                .andExpect(jsonPath("$.balanceThroughDate").value(1000))
+                .andExpect(jsonPath("$.remainingMonthlyBudget").value(31000));
+    }
 }

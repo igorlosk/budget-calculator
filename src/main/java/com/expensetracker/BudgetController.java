@@ -20,15 +20,18 @@ public class BudgetController {
     private final BudgetCalculator budgetCalculator;
     private final ExpenseStore expenseStore;
     private final MonthlyBudgetStore monthlyBudgetStore;
+    private final BudgetPlanService budgetPlanService;
 
 
     public BudgetController(
             BudgetCalculator budgetCalculator,
             ExpenseStore expenseStore,
-            MonthlyBudgetStore monthlyBudgetStore) {
+            MonthlyBudgetStore monthlyBudgetStore,
+            BudgetPlanService budgetPlanService) {
         this.budgetCalculator = budgetCalculator;
         this.expenseStore = expenseStore;
         this.monthlyBudgetStore = monthlyBudgetStore;
+        this.budgetPlanService = budgetPlanService;
     }
 
     @GetMapping("/api/budget/daily-summary")
@@ -79,15 +82,25 @@ public class BudgetController {
 
     @PutMapping("/api/budgets/{month}")
     public ResponseEntity<Void> saveMonthlyBudget(
-            @PathVariable("month") @DateTimeFormat(pattern = "uuuu-MM") YearMonth month,
+            @PathVariable("month")
+            @DateTimeFormat(pattern = "uuuu-MM")
+            YearMonth month,
+
             @RequestBody MonthlyBudgetRequest request) {
 
-        boolean created = monthlyBudgetStore.save(month, request.amount());
+        BudgetSaveResult result =
+                budgetPlanService.saveBudget(month, request.amount());
 
-        if (created) {
-            return ResponseEntity.status(HttpStatus.CREATED).build();
-        }
-        return ResponseEntity.noContent().build();
+        return switch (result) {
+            case CREATED ->
+                    ResponseEntity.status(HttpStatus.CREATED).build();
+
+            case UNCHANGED ->
+                    ResponseEntity.noContent().build();
+
+            case CONFLICT ->
+                    ResponseEntity.status(HttpStatus.CONFLICT).build();
+        };
     }
 
     @GetMapping("/api/budget/category-report")
