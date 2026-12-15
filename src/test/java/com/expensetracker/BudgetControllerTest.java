@@ -1033,4 +1033,48 @@ public class BudgetControllerTest {
                 .andExpect(jsonPath("$.balanceThroughDate").value(1000))
                 .andExpect(jsonPath("$.remainingMonthlyBudget").value(31000));
     }
+
+    @Test
+    void returnsEstablishedMonthlyBudget() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+
+        mockMvc.perform(put("/api/budgets/2027-06")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "amount": 45000
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/expenses")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "date": "2027-06-01",
+                                  "amount": 1500,
+                                  "category": "Еда",
+                                  "mandatory": true
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/budgets/2027-06")
+                        .session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.month").value("2027-06"))
+                .andExpect(jsonPath("$.amount").value(45000));
+    }
+
+    @Test
+    void returnsNotFoundWhenMonthlyBudgetIsMissing() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+
+        mockMvc.perform(get("/api/budgets/2027-08")
+                        .session(session))
+                .andExpect(status().isNotFound());
+
+    }
 }

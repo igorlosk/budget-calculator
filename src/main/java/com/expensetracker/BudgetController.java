@@ -92,14 +92,11 @@ public class BudgetController {
                 budgetPlanService.saveBudget(month, request.amount());
 
         return switch (result) {
-            case CREATED ->
-                    ResponseEntity.status(HttpStatus.CREATED).build();
+            case CREATED -> ResponseEntity.status(HttpStatus.CREATED).build();
 
-            case UNCHANGED ->
-                    ResponseEntity.noContent().build();
+            case UNCHANGED -> ResponseEntity.noContent().build();
 
-            case CONFLICT ->
-                    ResponseEntity.status(HttpStatus.CONFLICT).build();
+            case CONFLICT -> ResponseEntity.status(HttpStatus.CONFLICT).build();
         };
     }
 
@@ -138,5 +135,17 @@ public class BudgetController {
                     "Расход не найден"
             );
         }
+    }
+
+    @GetMapping("/api/budgets/{month}")
+    public MonthlyBudgetResponse getMonthlyBudget(
+            @PathVariable("month")
+            @DateTimeFormat(pattern = "uuuu-MM")
+            YearMonth month) {
+
+        BigDecimal amount = budgetPlanService.findBudget(month).orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Бюджет не установлен")
+        );
+        return new MonthlyBudgetResponse(month, amount);
     }
 }

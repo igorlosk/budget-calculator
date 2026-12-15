@@ -34,4 +34,8 @@ public class BudgetPlanService {
         }
         return BudgetSaveResult.CONFLICT;
     }
+
+    public Optional<BigDecimal> findBudget(YearMonth month) {
+        return monthlyBudgetStore.find(month);
+    }
 }
