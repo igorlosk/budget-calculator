@@ -1077,4 +1077,25 @@ public class BudgetControllerTest {
                 .andExpect(status().isNotFound());
 
     }
+
+    @Test
+    void returnsZeroBudgetWhenExplicitlyEstablished() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+
+        mockMvc.perform(put("/api/budgets/2027-09")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "amount": 0
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/budgets/2027-09")
+                        .session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.month").value("2027-09"))
+                .andExpect(jsonPath("$.amount").value(0));
+    }
 }
