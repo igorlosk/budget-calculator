@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.YearMonth;
+import java.util.Objects;
 
 @Service
 public class GamePeriodService {
@@ -15,10 +16,11 @@ public class GamePeriodService {
     }
 
     public YearMonth currentMonth() {
-        return null;
+        return YearMonth.now(clock);
     }
 
     public YearMonth firstGameMonth(YearMonth registrationMonth) {
-        return null;
+        Objects.requireNonNull(registrationMonth, "registrationMonth is required");
+        return registrationMonth.plusMonths(1);
     }
 }

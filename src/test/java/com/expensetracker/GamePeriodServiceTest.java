@@ -44,4 +44,19 @@ public class GamePeriodServiceTest {
 
         assertEquals(YearMonth.of(2027, 1), firstGameMonth);
     }
+
+    @Test
+    void returnsJanuaryWhenNewYearHasAlreadyStartedInMoscow() {
+
+        Clock newYearClock = Clock.fixed(
+                Instant.parse("2026-12-31T21:30:00Z"),
+                ZoneId.of("Europe/Moscow")
+        );
+
+        GamePeriodService newYearService = new GamePeriodService(newYearClock);
+
+        YearMonth result = newYearService.currentMonth();
+
+        assertEquals(YearMonth.of(2027, 1), result);
+    }
 }
