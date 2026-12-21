@@ -96,7 +96,8 @@ public class BudgetController {
 
             case UNCHANGED -> ResponseEntity.noContent().build();
 
-            case CONFLICT -> ResponseEntity.status(HttpStatus.CONFLICT).build();
+            case CONFLICT, PAST_MONTH ->
+                    ResponseEntity.status(HttpStatus.CONFLICT).build();
         };
     }
 

@@ -10,16 +10,24 @@ import java.util.Optional;
 public class BudgetPlanService {
 
     private final MonthlyBudgetStore monthlyBudgetStore;
+    private final GamePeriodService gamePeriodService;
 
     public BudgetPlanService(
-            MonthlyBudgetStore monthlyBudgetStore) {
-
+            MonthlyBudgetStore monthlyBudgetStore,
+            GamePeriodService gamePeriodService) {
         this.monthlyBudgetStore = monthlyBudgetStore;
+        this.gamePeriodService = gamePeriodService;
     }
 
     public BudgetSaveResult saveBudget(
             YearMonth month,
             BigDecimal amount) {
+
+        YearMonth currentMonth = gamePeriodService.currentMonth();
+
+        if (month.isBefore(currentMonth)) {
+            return BudgetSaveResult.PAST_MONTH;
+        }
 
         Optional<BigDecimal> existingBudget = monthlyBudgetStore.saveIfAbsent(month, amount);
 

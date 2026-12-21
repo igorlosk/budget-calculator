@@ -13,6 +13,16 @@ import java.time.LocalDate;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import org.junit.jupiter.api.BeforeEach;
+
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+
+import static org.mockito.Mockito.when;
+
 
 @AutoConfigureMockMvc
 @SpringBootTest
@@ -20,6 +30,21 @@ public class MonthlyBudgetSessionTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private Clock clock;
+
+    @BeforeEach
+    void setUp() {
+
+        when(clock.getZone())
+                .thenReturn(ZoneId.of("Europe/Moscow"));
+
+        when(clock.instant())
+                .thenReturn(
+                        Instant.parse("2026-10-16T09:00:00Z")
+                );
+    }
 
     @Test
     void closingMonthUsesOnlyBudgetAndExpensesFromSameSession() throws Exception {
@@ -51,6 +76,8 @@ public class MonthlyBudgetSessionTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(newExpenseRequest))
                 .andExpect(status().isCreated());
+
+        when(clock.instant()).thenReturn(Instant.parse("2026-11-01T09:00:00Z"));
 
         mockMvc.perform(get("/api/budget/monthly-report")
                         .param("month", "2026-10")
@@ -128,7 +155,7 @@ public class MonthlyBudgetSessionTest {
                 .andExpect(status().isCreated());
 
         mockMvc.perform(get("/api/budget/monthly-report").param("month", "2026-10")
-                .session(first))
+                        .session(first))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalSpent").value(250))
                 .andExpect(jsonPath("$.mandatorySpent").value(250))

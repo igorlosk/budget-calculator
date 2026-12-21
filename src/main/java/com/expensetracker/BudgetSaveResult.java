@@ -4,6 +4,7 @@ public enum BudgetSaveResult {
 
     CREATED,
     UNCHANGED,
-    CONFLICT
+    CONFLICT,
+    PAST_MONTH
 
 }
