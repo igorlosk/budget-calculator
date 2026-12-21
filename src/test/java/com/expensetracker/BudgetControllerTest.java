@@ -1119,4 +1119,57 @@ public class BudgetControllerTest {
                 .andExpect(jsonPath("$.month").value("2027-09"))
                 .andExpect(jsonPath("$.amount").value(0));
     }
+
+    @Test
+    void rejectsExpenseForPastMonth() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+
+        mockMvc.perform(post("/api/expenses")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                   "date": "2026-11-30",
+                                   "amount": 500,
+                                   "category": "Транспорт",
+                                   "mandatory": true
+                                 }
+                                """))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(get("/api/expenses")
+                        .session(session)
+                        .param("month", "2026-11"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].category").value("Транспорт"))
+                .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void acceptsExpenseForEarlierDayOfCurrentMonth() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+
+        mockMvc.perform(post("/api/expenses")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "date": "2026-12-01",
+                                    "amount": 500,
+                                    "category": "Транспорт",
+                                    "mandatory": true
+                                  }
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/expenses")
+                        .session(session)
+                        .param("month", "2026-12"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].amount").value(500))
+                .andExpect(jsonPath("$[0].category").value("Транспорт"))
+                .andExpect(jsonPath("$[0].mandatory").value(true))
+                .andExpect(jsonPath("$[0].date").value("2026-12-01"));
+    }
 }
