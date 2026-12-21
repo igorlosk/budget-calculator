@@ -7,7 +7,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.YearMonth;
+import java.time.ZoneId;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -33,8 +36,16 @@ public class MonthClosingControllerTest {
                 budgetStore, expenseStore, new BudgetCalculator(), new UserLevelCalculator()
         );
 
+        Clock clock = Clock.fixed(
+                Instant.parse("2026-11-15T09:00:00Z"),
+                ZoneId.of("Europe/Moscow")
+        );
+
+        GamePeriodService gamePeriodService =
+                new GamePeriodService(clock);
+
         mockMvc = MockMvcBuilders.standaloneSetup(
-                new MonthClosingController(service),
+                new MonthClosingController(service, gamePeriodService),
                 new UserLevelController()
         ).build();
     }
@@ -64,7 +75,7 @@ public class MonthClosingControllerTest {
     @Test
     void rejectsFutureMonthAndPreservesHistory() throws Exception {
         MockHttpSession session = new MockHttpSession();
-        YearMonth futureMonth = YearMonth.now().plusYears(1);
+        YearMonth futureMonth = YearMonth.of(2026, 12);
 
         mockMvc.perform(put("/api/levels/history/2026-10").session(session))
                 .andExpect(status().isOk())

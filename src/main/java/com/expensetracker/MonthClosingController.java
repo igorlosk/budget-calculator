@@ -14,9 +14,13 @@ import java.time.YearMonth;
 public class MonthClosingController {
 
     private final MonthlyLevelService service;
+    private final GamePeriodService gamePeriodService;
 
-    public MonthClosingController(MonthlyLevelService service) {
+    public MonthClosingController(
+            MonthlyLevelService service,
+            GamePeriodService gamePeriodService) {
         this.service = service;
+        this.gamePeriodService = gamePeriodService;
     }
 
     @PutMapping("/api/levels/history/{month}")
@@ -29,7 +33,7 @@ public class MonthClosingController {
             progress = UserLevelProgress.forNewUser(service);
         }
         try {
-            level = progress.closeMonth(month);
+            level = progress.closeMonth(month, gamePeriodService.currentMonth());
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         }

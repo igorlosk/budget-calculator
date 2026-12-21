@@ -14,10 +14,6 @@ public class UserLevelProgress {
         this.service = service;
     }
 
-    public UserLevel closeMonth(YearMonth month) {
-        return closeMonth(month, YearMonth.now());
-    }
-
     public static UserLevelProgress forNewUser(MonthlyLevelService service) {
         return new UserLevelProgress(UserLevel.NOVICE, service);
     }

@@ -132,11 +132,17 @@ class MonthlyLevelServiceTest {
 
     @Test
     void rejectsFutureMonthWhenUsingCurrentDate() {
-        UserLevelProgress progress = UserLevelProgress.forNewUser(service);
-        YearMonth futureMonth = YearMonth.now().plusYears(1);
 
-        assertThrows(IllegalArgumentException.class,
-                () -> progress.closeMonth(futureMonth));
+        UserLevelProgress progress =
+                UserLevelProgress.forNewUser(service);
+
+        YearMonth currentMonth = YearMonth.of(2027, 2);
+        YearMonth futureMonth = currentMonth.plusMonths(1);
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> progress.closeMonth(futureMonth, currentMonth)
+        );
 
         assertEquals(UserLevel.NOVICE, progress.currentLevel());
     }
