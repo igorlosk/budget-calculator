@@ -3,7 +3,6 @@ package com.expensetracker;
 import org.springframework.stereotype.Service;
 
 import java.time.YearMonth;
-import java.util.Objects;
 
 @Service
 public class ExpenseService {
@@ -21,10 +20,10 @@ public class ExpenseService {
 
     public ExpenseSaveResult addExpense(Expense expense) {
 
-        YearMonth expenseDate = YearMonth.from(expense.date());
+        YearMonth expenseMonth = YearMonth.from(expense.date());
         YearMonth currentMonth = gamePeriodService.currentMonth();
 
-        if (expenseDate.isBefore(currentMonth)) {
+        if (expenseMonth.isBefore(currentMonth)) {
             return ExpenseSaveResult.PAST_MONTH;
         }
 
