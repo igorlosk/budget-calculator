@@ -104,6 +104,12 @@ public class BudgetControllerTest {
 
     @Test
     void addsExpenseAndUpdatesDailySummary() throws Exception {
+
+        when(clock.instant())
+                .thenReturn(
+                        Instant.parse("2026-11-16T09:00:00Z")
+                );
+
         String summaryUrl = "/api/budget/daily-summary";
         String date = "2026-11-04";
 
@@ -1139,9 +1145,9 @@ public class BudgetControllerTest {
 
         mockMvc.perform(get("/api/expenses")
                         .session(session)
-                        .param("month", "2026-11"))
+                        .param("month", "2026-11")
+                        .param("category", "Транспорт"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].category").value("Транспорт"))
                 .andExpect(jsonPath("$").isEmpty());
     }
 

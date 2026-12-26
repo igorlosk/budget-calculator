@@ -21,17 +21,20 @@ public class BudgetController {
     private final ExpenseStore expenseStore;
     private final MonthlyBudgetStore monthlyBudgetStore;
     private final BudgetPlanService budgetPlanService;
+    private final ExpenseService expenseService;
 
 
     public BudgetController(
             BudgetCalculator budgetCalculator,
             ExpenseStore expenseStore,
             MonthlyBudgetStore monthlyBudgetStore,
-            BudgetPlanService budgetPlanService) {
+            BudgetPlanService budgetPlanService,
+            ExpenseService expenseService) {
         this.budgetCalculator = budgetCalculator;
         this.expenseStore = expenseStore;
         this.monthlyBudgetStore = monthlyBudgetStore;
         this.budgetPlanService = budgetPlanService;
+        this.expenseService = expenseService;
     }
 
     @GetMapping("/api/budget/daily-summary")
@@ -47,9 +50,14 @@ public class BudgetController {
     }
 
     @PostMapping("/api/expenses")
-    @ResponseStatus(HttpStatus.CREATED)
-    public void addExpense(@RequestBody Expense expense) {
-        expenseStore.add(expense);
+    public ResponseEntity<Void> addExpense(@RequestBody Expense expense) {
+
+        ExpenseSaveResult expenseSaveResult = expenseService.addExpense(expense);
+
+        return switch (expenseSaveResult) {
+            case CREATED -> ResponseEntity.status(HttpStatus.CREATED).build();
+            case PAST_MONTH -> ResponseEntity.status(HttpStatus.CONFLICT).build();
+        };
     }
 
     @GetMapping("/api/expenses")
@@ -96,8 +104,7 @@ public class BudgetController {
 
             case UNCHANGED -> ResponseEntity.noContent().build();
 
-            case CONFLICT, PAST_MONTH ->
-                    ResponseEntity.status(HttpStatus.CONFLICT).build();
+            case CONFLICT, PAST_MONTH -> ResponseEntity.status(HttpStatus.CONFLICT).build();
         };
     }
 
