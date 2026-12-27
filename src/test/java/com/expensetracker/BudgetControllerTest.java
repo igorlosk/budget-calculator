@@ -1230,7 +1230,7 @@ public class BudgetControllerTest {
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].amount").value(500))
                 .andExpect(jsonPath("$[0].category").value("Кофе"))
-                .andExpect(jsonPath("$[0].mandatory").value(true))
+                .andExpect(jsonPath("$[0].mandatory").value(false))
                 .andExpect(jsonPath("$[0].date").value("2026-12-10"))
                 .andExpect(jsonPath("$[0].id").value(expenseId.longValue()));
 
@@ -1272,6 +1272,8 @@ public class BudgetControllerTest {
                 .getContentAsString();
 
         Number expenseId = JsonPath.read(response, "$[0].id");
+
+        when(clock.instant()).thenReturn(Instant.parse("2026-12-16T09:00:00Z"));
 
         mockMvc.perform(put("/api/expenses/{id}", expenseId.longValue())
                         .session(session)

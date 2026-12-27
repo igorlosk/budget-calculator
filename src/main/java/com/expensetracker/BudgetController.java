@@ -96,8 +96,7 @@ public class BudgetController {
 
             @RequestBody MonthlyBudgetRequest request) {
 
-        BudgetSaveResult result =
-                budgetPlanService.saveBudget(month, request.amount());
+        BudgetSaveResult result = budgetPlanService.saveBudget(month, request.amount());
 
         return switch (result) {
             case CREATED -> ResponseEntity.status(HttpStatus.CREATED).build();
@@ -133,16 +132,19 @@ public class BudgetController {
     }
 
     @PutMapping("/api/expenses/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void updateExpense(
+    public ResponseEntity<Void> updateExpense(
             @PathVariable("id") long id,
             @RequestBody Expense expense) {
-        if (!expenseStore.updateById(id, expense)) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Расход не найден"
-            );
-        }
+
+        ExpenseUpdateResult result = expenseService.updateExpense(id, expense);
+
+        return switch (result) {
+            case UPDATED -> ResponseEntity.status(HttpStatus.NO_CONTENT).build();
+
+            case NOT_FOUND -> ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+
+            case PAST_MONTH -> ResponseEntity.status(HttpStatus.CONFLICT).build();
+        };
     }
 
     @GetMapping("/api/budgets/{month}")

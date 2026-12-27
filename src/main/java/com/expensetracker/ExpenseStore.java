@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Component
 @SessionScope
@@ -58,5 +59,9 @@ public class ExpenseStore {
 
     public synchronized boolean updateById(long id, Expense expense) {
         return expenses.replace(id, expense) != null;
+    }
+
+    public synchronized Optional<Expense> findById(long id) {
+        return Optional.ofNullable(expenses.get(id));
     }
 }
