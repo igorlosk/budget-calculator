@@ -1178,4 +1178,129 @@ public class BudgetControllerTest {
                 .andExpect(jsonPath("$[0].mandatory").value(true))
                 .andExpect(jsonPath("$[0].date").value("2026-12-01"));
     }
+
+    @Test
+    void rejectsMovingExpenseToPastMonth() throws Exception {
+
+        MockHttpSession session = new MockHttpSession();
+
+        mockMvc.perform(post("/api/expenses")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                   "date": "2026-12-10",
+                                   "amount": 500,
+                                   "category": "Кофе",
+                                   "mandatory": false
+                                 }
+                                """))
+                .andExpect(status().isCreated());
+
+        String response = mockMvc.perform(get("/api/expenses")
+                        .session(session)
+                        .param("month", "2026-12"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].amount").value(500))
+                .andExpect(jsonPath("$[0].category").value("Кофе"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        Number expenseId = JsonPath.read(response, "$[0].id");
+
+        mockMvc.perform(put("/api/expenses/{id}", expenseId.longValue())
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                   "date": "2026-10-15",
+                                   "amount": 750,
+                                   "category": "Еда",
+                                   "mandatory": true
+                                 }
+                                """))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(get("/api/expenses")
+                        .session(session)
+                        .param("month", "2026-12"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].amount").value(500))
+                .andExpect(jsonPath("$[0].category").value("Кофе"))
+                .andExpect(jsonPath("$[0].mandatory").value(true))
+                .andExpect(jsonPath("$[0].date").value("2026-12-10"))
+                .andExpect(jsonPath("$[0].id").value(expenseId.longValue()));
+
+        mockMvc.perform(get("/api/expenses")
+                        .session(session)
+                        .param("month", "2026-10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void rejectsUpdatingExpenseFromPastMonth() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+
+        when(clock.instant()).thenReturn(Instant.parse("2026-10-16T09:00:00Z"));
+
+        mockMvc.perform(post("/api/expenses")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "date": "2026-10-10",
+                                    "amount": 500,
+                                    "category": "Кофе",
+                                    "mandatory": false
+                                  }
+                                """))
+                .andExpect(status().isCreated());
+
+        String response = mockMvc.perform(get("/api/expenses")
+                        .session(session)
+                        .param("month", "2026-10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].amount").value(500))
+                .andExpect(jsonPath("$[0].category").value("Кофе"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        Number expenseId = JsonPath.read(response, "$[0].id");
+
+        mockMvc.perform(put("/api/expenses/{id}", expenseId.longValue())
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "date": "2026-12-10",
+                                    "amount": 900,
+                                    "category": "Транспорт",
+                                    "mandatory": true
+                                  }
+                                """))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(get("/api/expenses")
+                        .session(session)
+                        .param("month", "2026-10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].amount").value(500))
+                .andExpect(jsonPath("$[0].category").value("Кофе"))
+                .andExpect(jsonPath("$[0].mandatory").value(false))
+                .andExpect(jsonPath("$[0].date").value("2026-10-10"))
+                .andExpect(jsonPath("$[0].id").value(expenseId.longValue()));
+
+        mockMvc.perform(get("/api/expenses")
+                        .session(session)
+                        .param("month", "2026-12"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
 }

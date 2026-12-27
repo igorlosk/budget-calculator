@@ -48,7 +48,9 @@ class ExpenseServiceTest {
                 true
         );
 
-        assertEquals(ExpenseSaveResult.CREATED, expenseService.addExpense(expense));
+        ExpenseSaveResult result = expenseService.addExpense(expense);
+
+        assertEquals(ExpenseSaveResult.CREATED, result);
         verify(expenseStore).add(expense);
     }
 
@@ -62,7 +64,9 @@ class ExpenseServiceTest {
                 true
         );
 
-        assertEquals(ExpenseSaveResult.CREATED, expenseService.addExpense(expense));
+        ExpenseSaveResult result = expenseService.addExpense(expense);
+
+        assertEquals(ExpenseSaveResult.CREATED, result);
         verify(expenseStore).add(expense);
     }
 
